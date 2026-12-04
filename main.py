@@ -32,6 +32,24 @@ def main():
         elif command == "EXISTS" and len(parts) == 2:
             print(db.exists(parts[1]), flush=True)
 
+        elif command == "MSET" and len(parts) >= 3 and len(parts) % 2 == 1:
+            pairs = []
+
+            for i in range(1, len(parts), 2):
+                pairs.append([parts[i], parts[i + 1]])
+
+            print(db.mset(pairs), flush=True)
+
+        elif command == "MGET" and len(parts) >= 2:
+            values = db.mget(parts[1:])
+
+            output = [
+                "NULL" if value is None else value
+                for value in values
+            ]
+
+            print(" ".join(output), flush=True)
+
         elif command == "EXIT" and len(parts) == 1:
             break
 

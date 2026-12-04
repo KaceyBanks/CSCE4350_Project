@@ -23,6 +23,10 @@ class Database:
             elif command == "DEL":
                 self.index.delete(record[1])
 
+            elif command == "MSET":
+                for key, value in record[1]:
+                    self.index.set(key, value)
+
     def set(self, key, value):
         """Persist a key-value pair and update the index."""
         self.storage.append(["SET", key, value])
@@ -47,3 +51,21 @@ class Database:
     def exists(self, key):
         """Check whether a key exists."""
         return int(self.index.exists(key))
+
+    def mset(self, pairs):
+        """Store multiple key-value pairs."""
+        self.storage.append(["MSET", pairs])
+
+        for key, value in pairs:
+            self.index.set(key, value)
+
+        return "OK"
+
+    def mget(self, keys):
+        """Retrieve multiple values in order."""
+        values = []
+
+        for key in keys:
+            values.append(self.get(key))
+
+        return values

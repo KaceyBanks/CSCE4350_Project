@@ -66,6 +66,33 @@ class TestDatabase(unittest.TestCase):
         self.assertIsNone(new_db.get("fruit"))
         self.assertEqual(new_db.exists("fruit"), 0)
 
+    def test_mset(self):
+        pairs = [["a", "10"], ["b", "20"]]
+        self.assertEqual(self.db.mset(pairs), "OK")
+        self.assertEqual(self.db.get("a"), "10")
+        self.assertEqual(self.db.get("b"), "20")
+
+    def test_mget(self):
+        self.db.mset([["a", "10"], ["b", "20"]])
+        self.assertEqual(self.db.mget(["a", "b"]), ["10", "20"])
+
+    def test_mget_missing_key(self):
+        self.db.set("a", "10")
+        self.assertEqual(self.db.mget(["a", "missing"]), ["10", None])
+
+    def test_mset_overwrite(self):
+        self.db.set("a", "10")
+        self.db.mset([["a", "100"], ["b", "200"]])
+        self.assertEqual(self.db.get("a"), "100")
+        self.assertEqual(self.db.get("b"), "200")
+
+    def test_mset_persistence(self):
+        self.db.mset([["a", "10"], ["b", "20"]])
+
+        new_db = Database(self.filename)
+
+        self.assertEqual(new_db.mget(["a", "b"]), ["10", "20"])
+
 
 if __name__ == "__main__":
     unittest.main()
