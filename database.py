@@ -20,6 +20,9 @@ class Database:
             if command == "SET":
                 self.index.set(record[1], record[2])
 
+            elif command == "DEL":
+                self.index.delete(record[1])
+
     def set(self, key, value):
         """Persist a key-value pair and update the index."""
         self.storage.append(["SET", key, value])
@@ -30,3 +33,17 @@ class Database:
     def get(self, key):
         """Retrieve a value from the index."""
         return self.index.get(key)
+
+    def delete(self, key):
+        """Delete a key and persist the operation."""
+        if not self.index.exists(key):
+            return 0
+
+        self.storage.append(["DEL", key])
+        self.index.delete(key)
+
+        return 1
+
+    def exists(self, key):
+        """Check whether a key exists."""
+        return int(self.index.exists(key))

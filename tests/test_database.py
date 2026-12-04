@@ -44,6 +44,28 @@ class TestDatabase(unittest.TestCase):
         self.assertEqual(self.db.get("name"), "Alice")
         self.assertEqual(self.db.get("age"), "21")
 
+    def test_delete(self):
+        self.db.set("fruit", "apple")
+        self.assertEqual(self.db.delete("fruit"), 1)
+        self.assertIsNone(self.db.get("fruit"))
+
+    def test_delete_missing_key(self):
+        self.assertEqual(self.db.delete("missing"), 0)
+
+    def test_exists(self):
+        self.db.set("fruit", "apple")
+        self.assertEqual(self.db.exists("fruit"), 1)
+        self.assertEqual(self.db.exists("missing"), 0)
+
+    def test_delete_persistence(self):
+        self.db.set("fruit", "apple")
+        self.db.delete("fruit")
+
+        new_db = Database(self.filename)
+
+        self.assertIsNone(new_db.get("fruit"))
+        self.assertEqual(new_db.exists("fruit"), 0)
+
 
 if __name__ == "__main__":
     unittest.main()
