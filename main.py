@@ -50,6 +50,16 @@ def main():
 
             print(" ".join(output), flush=True)
 
+        elif command == "EXPIRE" and len(parts) == 3:
+            try:
+                seconds = int(parts[2])
+                print(db.expire(parts[1], seconds), flush=True)
+            except ValueError:
+                print("ERROR", flush=True)
+
+        elif command == "TTL" and len(parts) == 2:
+            print(db.ttl(parts[1]), flush=True)
+
         elif command == "EXIT" and len(parts) == 1:
             break
 

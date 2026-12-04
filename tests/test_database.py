@@ -2,6 +2,7 @@ import os
 import tempfile
 import unittest
 
+from unittest.mock import patch
 from database import Database
 
 
@@ -93,6 +94,51 @@ class TestDatabase(unittest.TestCase):
 
         self.assertEqual(new_db.mget(["a", "b"]), ["10", "20"])
 
+    def test_expire(self):
+        self.db.set("session", "active")
+        self.assertEqual(self.db.expire("session", 60), 1)
+
+    def test_expire_missing_key(self):
+        self.assertEqual(self.db.expire("missing", 60), 0)
+
+    def test_ttl(self):
+        self.db.set("session", "active")
+
+        with patch("database.time.time", return_value=1000):
+            self.db.expire("session", 60)
+            self.assertEqual(self.db.ttl("session"), 60)
+
+    def test_ttl_no_expiration(self):
+        self.db.set("session", "active")
+        self.assertEqual(self.db.ttl("session"), -1)
+
+    def test_ttl_missing_key(self):
+        self.assertEqual(self.db.ttl("missing"), -2)
+
+    def test_expired_key(self):
+        self.db.set("session", "active")
+
+        with patch("database.time.time", return_value=1000):
+            self.db.expire("session", 5)
+
+        with patch("database.time.time", return_value=1006):
+            self.assertIsNone(self.db.get("session"))
+            self.assertEqual(self.db.exists("session"), 0)
+            self.assertEqual(self.db.ttl("session"), -2)
+
+    def test_expiration_persistence(self):
+        self.db.set("session", "active")
+
+        with patch("database.time.time", return_value=1000):
+            self.db.expire("session", 60)
+
+        with patch("database.time.time", return_value=1030):
+            new_db = Database(self.filename)
+            self.assertEqual(new_db.ttl("session"), 30)
+
+        with patch("database.time.time", return_value=1061):
+            new_db = Database(self.filename)
+            self.assertIsNone(new_db.get("session"))
 
 if __name__ == "__main__":
     unittest.main()
