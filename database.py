@@ -122,3 +122,15 @@ class Database:
             return -1
 
         return max(0, math.ceil(expiration - time.time()))
+
+    def range_query(self, start, end):
+        """Retrieve keys within an inclusive lexicographical range."""
+        keys = []
+
+        for key, _ in self.index.entries[:]:
+            self.check_expired(key)
+
+            if self.index.exists(key) and start <= key <= end:
+                keys.append(key)
+
+        return sorted(keys)

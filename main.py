@@ -60,6 +60,10 @@ def main():
         elif command == "TTL" and len(parts) == 2:
             print(db.ttl(parts[1]), flush=True)
 
+        elif command == "RANGE" and len(parts) == 3:
+            keys = db.range_query(parts[1], parts[2])
+            print(" ".join(keys), flush=True)
+
         elif command == "EXIT" and len(parts) == 1:
             break
 

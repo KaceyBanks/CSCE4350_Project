@@ -140,5 +140,55 @@ class TestDatabase(unittest.TestCase):
             new_db = Database(self.filename)
             self.assertIsNone(new_db.get("session"))
 
+    def test_range_query(self):
+        self.db.set("cherry", "red")
+        self.db.set("apple", "red")
+        self.db.set("banana", "yellow")
+        self.db.set("grape", "purple")
+
+        self.assertEqual(
+            self.db.range_query("apple", "cherry"),
+            ["apple", "banana", "cherry"]
+        )
+
+    def test_range_same_boundary(self):
+        self.db.set("apple", "red")
+        self.assertEqual(
+            self.db.range_query("apple", "apple"),
+            ["apple"]
+        )
+
+    def test_range_empty(self):
+        self.db.set("apple", "red")
+        self.assertEqual(self.db.range_query("x", "z"), [])
+
+    def test_range_reversed(self):
+        self.db.set("apple", "red")
+        self.db.set("cherry", "red")
+        self.assertEqual(self.db.range_query("cherry", "apple"), [])
+
+    def test_range_expired_key(self):
+        self.db.set("apple", "red")
+        self.db.set("banana", "yellow")
+        self.db.set("cherry", "red")
+
+        self.db.expire("banana", 0)
+
+        self.assertEqual(
+            self.db.range_query("apple", "cherry"),
+            ["apple", "cherry"]
+        )
+
+    def test_range_persistence(self):
+        self.db.set("apple", "red")
+        self.db.set("banana", "yellow")
+
+        new_db = Database(self.filename)
+
+        self.assertEqual(
+            new_db.range_query("apple", "banana"),
+            ["apple", "banana"]
+        )
+
 if __name__ == "__main__":
     unittest.main()
