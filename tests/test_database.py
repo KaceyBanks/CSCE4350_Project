@@ -190,5 +190,63 @@ class TestDatabase(unittest.TestCase):
             ["apple", "banana"]
         )
 
+    def test_begin(self):
+        self.assertEqual(self.db.begin(), "OK")
+        self.assertTrue(self.db.in_transaction)
+
+    def test_commit(self):
+        self.db.begin()
+        self.db.set("balance", "200")
+        self.assertEqual(self.db.commit(), "OK")
+        self.assertEqual(self.db.get("balance"), "200")
+        self.assertFalse(self.db.in_transaction)
+
+    def test_abort(self):
+        self.db.set("balance", "100")
+        self.db.begin()
+        self.db.set("balance", "500")
+        self.assertEqual(self.db.abort(), "OK")
+        self.assertEqual(self.db.get("balance"), "100")
+
+    def test_commit_persistence(self):
+        self.db.begin()
+        self.db.set("a", "10")
+        self.db.set("b", "20")
+        self.db.commit()
+
+        new_db = Database(self.filename)
+
+        self.assertEqual(new_db.get("a"), "10")
+        self.assertEqual(new_db.get("b"), "20")
+
+    def test_abort_persistence(self):
+        self.db.set("balance", "100")
+        self.db.begin()
+        self.db.set("balance", "500")
+        self.db.abort()
+
+        new_db = Database(self.filename)
+
+        self.assertEqual(new_db.get("balance"), "100")
+
+    def test_uncommitted_transaction(self):
+        self.db.set("balance", "100")
+        self.db.begin()
+        self.db.set("balance", "999")
+
+        new_db = Database(self.filename)
+
+        self.assertEqual(new_db.get("balance"), "100")
+
+    def test_nested_transaction(self):
+        self.assertEqual(self.db.begin(), "OK")
+        self.assertEqual(self.db.begin(), "ERROR")
+
+    def test_commit_without_begin(self):
+        self.assertEqual(self.db.commit(), "ERROR")
+
+    def test_abort_without_begin(self):
+        self.assertEqual(self.db.abort(), "ERROR")
+
 if __name__ == "__main__":
     unittest.main()

@@ -64,6 +64,15 @@ def main():
             keys = db.range_query(parts[1], parts[2])
             print(" ".join(keys), flush=True)
 
+        elif command == "BEGIN" and len(parts) == 1:
+            print(db.begin(), flush=True)
+
+        elif command == "COMMIT" and len(parts) == 1:
+            print(db.commit(), flush=True)
+
+        elif command == "ABORT" and len(parts) == 1:
+            print(db.abort(), flush=True)
+
         elif command == "EXIT" and len(parts) == 1:
             break
 

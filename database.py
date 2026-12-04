@@ -1,6 +1,7 @@
 import math
 import time
 
+from copy import deepcopy
 from index import Index
 from storage import Storage
 
@@ -12,6 +13,11 @@ class Database:
         self.index = Index()
         self.expirations = Index()
         self.storage = Storage(filename)
+        self.in_transaction = False
+        self.transaction_log = []
+        self.index_backup = None
+        self.expirations_backup = None
+
         self.recover()
 
     def recover(self):
@@ -19,31 +25,38 @@ class Database:
         records = self.storage.load()
 
         for record in records:
-            command = record[0]
-
-            if command == "SET":
-                self.index.set(record[1], record[2])
-                self.expirations.delete(record[1])  # Clear expiration on set
-
-            elif command == "DEL":
-                self.index.delete(record[1])
-                self.expirations.delete(record[1])  # Clear expiration on delete
-
-            elif command == "MSET":
-                for key, value in record[1]:
-                    self.index.set(key, value)
-                    self.expirations.delete(key)  # Clear expiration on set
-
-            elif command == "EXPIRE":
-                self.expirations.set(record[1], record[2])
+            self.apply_record(record)
 
         for key, _ in self.index.entries[:]:
             self.check_expired(key)
 
+    def apply_record(self, record):
+        """Apply a stored operation to the in-memory index."""
+        command = record[0]
+
+        if command == "SET":
+            self.index.set(record[1], record[2])
+            self.expirations.delete(record[1])
+
+        elif command == "DEL":
+            self.index.delete(record[1])
+            self.expirations.delete(record[1])
+
+        elif command == "MSET":
+            for key, value in record[1]:
+                self.index.set(key, value)
+                self.expirations.delete(key)
+
+        elif command == "EXPIRE":
+            self.expirations.set(record[1], record[2])
+
+        elif command == "TRANSACTION":
+            for operation in record[1]:
+                self.apply_record(operation)
 
     def set(self, key, value):
         """Persist a key-value pair and update the index."""
-        self.storage.append(["SET", key, value])
+        self.write_record(["SET", key, value])
         self.index.set(key, value)
         self.expirations.delete(key)  # Clear expiration on set
 
@@ -61,7 +74,7 @@ class Database:
         if not self.index.exists(key):
             return 0
 
-        self.storage.append(["DEL", key])
+        self.write_record(["DEL", key])
         self.index.delete(key)
         self.expirations.delete(key)  # Clear expiration on delete
 
@@ -74,7 +87,7 @@ class Database:
 
     def mset(self, pairs):
         """Store multiple key-value pairs."""
-        self.storage.append(["MSET", pairs])
+        self.write_record(["MSET", pairs])
 
         for key, value in pairs:
             self.index.set(key, value)
@@ -105,7 +118,7 @@ class Database:
 
         expiration = time.time() + seconds
 
-        self.storage.append(["EXPIRE", key, expiration])
+        self.write_record(["EXPIRE", key, expiration])
         self.expirations.set(key, expiration)
         self.check_expired(key)
 
@@ -134,3 +147,50 @@ class Database:
                 keys.append(key)
 
         return sorted(keys)
+
+    def write_record(self, record):
+        """Persist a record or buffer it during a transaction."""
+        if self.in_transaction:
+            self.transaction_log.append(record)
+        else:
+            self.storage.append(record)
+
+    def begin(self):
+        """Start a new transaction."""
+        if self.in_transaction:
+            return "ERROR"
+
+        self.index_backup = deepcopy(self.index)
+        self.expirations_backup = deepcopy(self.expirations)
+        self.transaction_log = []
+        self.in_transaction = True
+
+        return "OK"
+
+    def commit(self):
+        """Persist all operations in the current transaction."""
+        if not self.in_transaction:
+            return "ERROR"
+
+        self.storage.append(["TRANSACTION", self.transaction_log])
+        self.reset_transaction()
+
+        return "OK"
+
+    def abort(self):
+        """Roll back all operations in the current transaction."""
+        if not self.in_transaction:
+            return "ERROR"
+
+        self.index = self.index_backup
+        self.expirations = self.expirations_backup
+        self.reset_transaction()
+
+        return "OK"
+
+    def reset_transaction(self):
+        """Clear the transaction state."""
+        self.in_transaction = False
+        self.transaction_log = []
+        self.index_backup = None
+        self.expirations_backup = None
