@@ -73,6 +73,38 @@ def main():
         elif command == "ABORT" and len(parts) == 1:
             print(db.abort(), flush=True)
 
+        elif command == "HSET" and len(parts) == 4:
+            print(db.hset(parts[1], parts[2], parts[3]), flush=True)
+
+        elif command == "HGET" and len(parts) == 3:
+            value = db.hget(parts[1], parts[2])
+
+            if value is None:
+                print("NULL", flush=True)
+            else:
+                print(value, flush=True)
+
+        elif command == "HGETALL" and len(parts) == 2:
+            fields = db.hgetall(parts[1])
+            output = [" ".join(field) for field in fields]
+            print(" ".join(output), flush=True)
+
+        elif command == "HSET" and len(parts) == 4:
+            print(db.hset(parts[1], parts[2], parts[3]), flush=True)
+
+        elif command == "HGET" and len(parts) == 3:
+            value = db.hget(parts[1], parts[2])
+            print("NULL" if value is None else value, flush=True)
+
+        elif command == "HGETALL" and len(parts) == 2:
+            fields = db.hgetall(parts[1])
+            output = []
+
+            for key, value in fields:
+                output.extend([key, value])
+
+            print(" ".join(output), flush=True)
+
         elif command == "EXIT" and len(parts) == 1:
             break
 

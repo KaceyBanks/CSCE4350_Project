@@ -248,5 +248,58 @@ class TestDatabase(unittest.TestCase):
     def test_abort_without_begin(self):
         self.assertEqual(self.db.abort(), "ERROR")
 
+    def test_hset(self):
+        self.assertEqual(self.db.hset("student", "name", "Alice"), 1)
+
+    def test_hget(self):
+        self.db.hset("student", "name", "Alice")
+        self.assertEqual(self.db.hget("student", "name"), "Alice")
+
+    def test_hget_missing(self):
+        self.assertIsNone(self.db.hget("student", "name"))
+
+    def test_hset_overwrite(self):
+        self.db.hset("student", "name", "Alice")
+        self.assertEqual(self.db.hset("student", "name", "Bob"), 0)
+        self.assertEqual(self.db.hget("student", "name"), "Bob")
+
+    def test_hgetall(self):
+        self.db.hset("student", "name", "Alice")
+        self.db.hset("student", "age", "21")
+
+        self.assertEqual(
+            self.db.hgetall("student"),
+            [["name", "Alice"], ["age", "21"]]
+        )
+
+    def test_hgetall_missing(self):
+        self.assertEqual(self.db.hgetall("missing"), [])
+
+    def test_hash_persistence(self):
+        self.db.hset("student", "name", "Alice")
+        self.db.hset("student", "age", "21")
+
+        new_db = Database(self.filename)
+
+        self.assertEqual(new_db.hget("student", "name"), "Alice")
+        self.assertEqual(new_db.hget("student", "age"), "21")
+
+    def test_hash_commit(self):
+        self.db.begin()
+        self.db.hset("student", "name", "Alice")
+        self.db.commit()
+
+        new_db = Database(self.filename)
+
+        self.assertEqual(new_db.hget("student", "name"), "Alice")
+
+    def test_hash_abort(self):
+        self.db.hset("student", "name", "Alice")
+        self.db.begin()
+        self.db.hset("student", "name", "Bob")
+        self.db.abort()
+
+        self.assertEqual(self.db.hget("student", "name"), "Alice")
+
 if __name__ == "__main__":
     unittest.main()

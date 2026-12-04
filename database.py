@@ -50,6 +50,9 @@ class Database:
         elif command == "EXPIRE":
             self.expirations.set(record[1], record[2])
 
+        elif command == "HSET":
+            self.apply_hset(record[1], record[2], record[3])
+
         elif command == "TRANSACTION":
             for operation in record[1]:
                 self.apply_record(operation)
@@ -194,3 +197,54 @@ class Database:
         self.transaction_log = []
         self.index_backup = None
         self.expirations_backup = None
+
+    def apply_hset(self, hash_name, key, value):
+        """Apply a hash field update to the index."""
+        fields = self.index.get(hash_name)
+
+        if fields is None:
+            fields = []
+
+        for field in fields:
+            if field[0] == key:
+                field[1] = value
+                return 0
+
+        fields.append([key, value])
+        self.index.set(hash_name, fields)
+
+        return 1
+
+    def hset(self, hash_name, key, value):
+        """Persist a hash field update."""
+        self.check_expired(hash_name)
+        fields = self.index.get(hash_name)
+
+        if fields is not None and not isinstance(fields, list):
+            return "ERROR"
+
+        self.write_record(["HSET", hash_name, key, value])
+
+        return self.apply_hset(hash_name, key, value)
+
+    def hget(self, hash_name, key):
+        """Retrieve a field from a hash."""
+        fields = self.get(hash_name)
+
+        if not isinstance(fields, list):
+            return None
+
+        for field in fields:
+            if field[0] == key:
+                return field[1]
+
+        return None
+
+    def hgetall(self, hash_name):
+        """Retrieve all fields and values from a hash."""
+        fields = self.get(hash_name)
+
+        if not isinstance(fields, list):
+            return []
+
+        return deepcopy(fields)
