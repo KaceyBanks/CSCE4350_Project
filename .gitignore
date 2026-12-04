@@ -1,0 +1,18 @@
+# Database storage
+data.db
+
+# Python cache files
+__pycache__/
+*.pyc
+
+# Virtual environments
+.venv/
+venv/
+
+# Testing and linting cache
+.pytest_cache/
+.ruff_cache/
+.coverage
+
+# VS Code settings
+.vscode/
