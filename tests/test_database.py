@@ -426,5 +426,61 @@ class TestDatabase(unittest.TestCase):
             self.db.incr("counter")
             self.assertEqual(self.db.ttl("counter"), 60)
 
+    def test_flushdb(self):
+        self.db.set("apple", "red")
+        self.db.set("banana", "yellow")
+
+        self.assertEqual(self.db.flushdb(), "OK")
+        self.assertIsNone(self.db.get("apple"))
+        self.assertIsNone(self.db.get("banana"))
+
+    def test_flushdb_all_types(self):
+        self.db.set("name", "Alice")
+        self.db.hset("student", "age", "21")
+        self.db.rpush("letters", "A")
+        self.db.incr("counter")
+
+        self.db.flushdb()
+
+        self.assertEqual(self.db.exists("name"), 0)
+        self.assertEqual(self.db.hgetall("student"), [])
+        self.assertEqual(self.db.lrange("letters", 0, -1), [])
+        self.assertEqual(self.db.exists("counter"), 0)
+
+    def test_flushdb_expirations(self):
+        self.db.set("apple", "red")
+        self.db.expire("apple", 60)
+
+        self.db.flushdb()
+
+        self.assertEqual(self.db.ttl("apple"), -2)
+        self.assertEqual(len(self.db.expirations.entries), 0)
+
+    def test_flushdb_persistence(self):
+        self.db.set("apple", "red")
+        self.db.flushdb()
+
+        new_db = Database(self.filename)
+
+        self.assertIsNone(new_db.get("apple"))
+
+    def test_flushdb_commit(self):
+        self.db.set("apple", "red")
+        self.db.begin()
+        self.db.flushdb()
+        self.db.commit()
+
+        new_db = Database(self.filename)
+
+        self.assertIsNone(new_db.get("apple"))
+
+    def test_flushdb_abort(self):
+        self.db.set("apple", "red")
+        self.db.begin()
+        self.db.flushdb()
+        self.db.abort()
+
+        self.assertEqual(self.db.get("apple"), "red")
+
 if __name__ == "__main__":
     unittest.main()

@@ -66,6 +66,10 @@ class Database:
             if record[3] is not None:
                 self.expirations.set(record[1], record[3])
 
+        elif command == "FLUSHDB":
+            self.index.clear()
+            self.expirations.clear()
+
         elif command == "TRANSACTION":
             for operation in record[1]:
                 self.apply_record(operation)
@@ -358,3 +362,11 @@ class Database:
     def decr(self, key):
         """Decrease a counter by one."""
         return self.change_counter(key, -1)   
+
+    def flushdb(self):
+        """Remove all data from the database."""
+        self.write_record(["FLUSHDB"])
+        self.index.clear()
+        self.expirations.clear()
+
+        return "OK"
