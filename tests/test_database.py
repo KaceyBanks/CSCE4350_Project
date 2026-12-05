@@ -301,5 +301,71 @@ class TestDatabase(unittest.TestCase):
 
         self.assertEqual(self.db.hget("student", "name"), "Alice")
 
+    def test_lpush(self):
+        self.assertEqual(self.db.lpush("letters", "A"), 1)
+        self.assertEqual(self.db.lpush("letters", "B"), 2)
+        self.assertEqual(self.db.lrange("letters", 0, -1), ["B", "A"])
+
+    def test_rpush(self):
+        self.assertEqual(self.db.rpush("letters", "A"), 1)
+        self.assertEqual(self.db.rpush("letters", "B"), 2)
+        self.assertEqual(self.db.lrange("letters", 0, -1), ["A", "B"])
+
+    def test_mixed_push(self):
+        self.db.rpush("letters", "B")
+        self.db.lpush("letters", "A")
+        self.db.rpush("letters", "C")
+
+        self.assertEqual(
+            self.db.lrange("letters", 0, -1),
+            ["A", "B", "C"]
+        )
+
+    def test_lrange(self):
+        self.db.rpush("letters", "A")
+        self.db.rpush("letters", "B")
+        self.db.rpush("letters", "C")
+
+        self.assertEqual(self.db.lrange("letters", 1, 2), ["B", "C"])
+
+    def test_lrange_negative(self):
+        self.db.rpush("letters", "A")
+        self.db.rpush("letters", "B")
+        self.db.rpush("letters", "C")
+
+        self.assertEqual(self.db.lrange("letters", -2, -1), ["B", "C"])
+
+    def test_lrange_missing(self):
+        self.assertEqual(self.db.lrange("missing", 0, -1), [])
+
+    def test_lrange_out_of_bounds(self):
+        self.db.rpush("letters", "A")
+        self.assertEqual(self.db.lrange("letters", 5, 10), [])
+
+    def test_list_persistence(self):
+        self.db.rpush("letters", "B")
+        self.db.lpush("letters", "A")
+
+        new_db = Database(self.filename)
+
+        self.assertEqual(new_db.lrange("letters", 0, -1), ["A", "B"])
+
+    def test_list_commit(self):
+        self.db.begin()
+        self.db.rpush("letters", "A")
+        self.db.commit()
+
+        new_db = Database(self.filename)
+
+        self.assertEqual(new_db.lrange("letters", 0, -1), ["A"])
+
+    def test_list_abort(self):
+        self.db.rpush("letters", "A")
+        self.db.begin()
+        self.db.rpush("letters", "B")
+        self.db.abort()
+
+        self.assertEqual(self.db.lrange("letters", 0, -1), ["A"])
+
 if __name__ == "__main__":
     unittest.main()

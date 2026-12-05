@@ -53,6 +53,12 @@ class Database:
         elif command == "HSET":
             self.apply_hset(record[1], record[2], record[3])
 
+        elif command == "LPUSH":
+            self.apply_push(record[1], record[2], True)
+
+        elif command == "RPUSH":
+            self.apply_push(record[1], record[2], False)
+
         elif command == "TRANSACTION":
             for operation in record[1]:
                 self.apply_record(operation)
@@ -248,3 +254,67 @@ class Database:
             return []
 
         return deepcopy(fields)
+
+    def apply_push(self, key, value, left):
+        """Add a value to a list."""
+        values = self.index.get(key)
+
+        if values is None:
+            values = ("LIST", [])
+
+        if left:
+            values[1].insert(0, value)
+        else:
+            values[1].append(value)
+
+        self.index.set(key, values)
+
+        return len(values[1])
+
+    def lpush(self, key, value):
+        """Add a value to the beginning of a list."""
+        self.check_expired(key)
+        values = self.index.get(key)
+
+        if values is not None and not isinstance(values, tuple):
+            return "ERROR"
+
+        self.write_record(["LPUSH", key, value])
+
+        return self.apply_push(key, value, True)
+
+    def rpush(self, key, value):
+        """Add a value to the end of a list."""
+        self.check_expired(key)
+        values = self.index.get(key)
+
+        if values is not None and not isinstance(values, tuple):
+            return "ERROR"
+
+        self.write_record(["RPUSH", key, value])
+
+        return self.apply_push(key, value, False)
+
+    def lrange(self, key, start, end):
+        """Retrieve values within an inclusive index range."""
+        values = self.get(key)
+
+        if not isinstance(values, tuple):
+            return []
+
+        items = values[1]
+        length = len(items)
+
+        if start < 0:
+            start += length
+
+        if end < 0:
+            end += length
+
+        start = max(0, start)
+        end = min(length - 1, end)
+
+        if start > end:
+            return []
+
+        return items[start:end + 1]

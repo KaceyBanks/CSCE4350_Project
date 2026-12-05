@@ -105,6 +105,21 @@ def main():
 
             print(" ".join(output), flush=True)
 
+        elif command == "LPUSH" and len(parts) == 3:
+            print(db.lpush(parts[1], parts[2]), flush=True)
+
+        elif command == "RPUSH" and len(parts) == 3:
+            print(db.rpush(parts[1], parts[2]), flush=True)
+
+        elif command == "LRANGE" and len(parts) == 4:
+            try:
+                start = int(parts[2])
+                end = int(parts[3])
+                values = db.lrange(parts[1], start, end)
+                print(" ".join(values), flush=True)
+            except ValueError:
+                print("ERROR", flush=True)
+
         elif command == "EXIT" and len(parts) == 1:
             break
 
