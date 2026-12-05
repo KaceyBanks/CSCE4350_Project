@@ -70,5 +70,6 @@ class TestStorage(unittest.TestCase):
             [["SET", "a", "10"], ["SET", "c", "30"]]
         )
 
+
 if __name__ == "__main__":
     unittest.main()

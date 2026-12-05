@@ -577,5 +577,6 @@ class TestDatabase(unittest.TestCase):
             ["Alice", None, None, None]
         )
 
+
 if __name__ == "__main__":
     unittest.main()

@@ -369,7 +369,7 @@ class Database:
 
     def decr(self, key):
         """Decrease a counter by one."""
-        return self.change_counter(key, -1)   
+        return self.change_counter(key, -1)
 
     def flushdb(self):
         """Remove all data from the database."""
