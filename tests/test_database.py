@@ -482,5 +482,65 @@ class TestDatabase(unittest.TestCase):
 
         self.assertEqual(self.db.get("apple"), "red")
 
+    def test_expired_hash_recreation(self):
+        with patch("database.time.time", return_value=100):
+            self.db.hset("student", "name", "Alice")
+            self.db.expire("student", 5)
+
+        with patch("database.time.time", return_value=110):
+            self.db.hset("student", "age", "21")
+            new_db = Database(self.filename)
+
+            self.assertEqual(
+                new_db.hgetall("student"),
+                [["age", "21"]]
+            )
+
+    def test_expired_list_recreation(self):
+        with patch("database.time.time", return_value=100):
+            self.db.rpush("letters", "A")
+            self.db.expire("letters", 5)
+
+        with patch("database.time.time", return_value=110):
+            self.db.rpush("letters", "B")
+            new_db = Database(self.filename)
+
+            self.assertEqual(
+                new_db.lrange("letters", 0, -1),
+                ["B"]
+            )
+
+    def test_expired_hash_after_restart(self):
+        with patch("database.time.time", return_value=100):
+            self.db.hset("student", "name", "Alice")
+            self.db.expire("student", 5)
+
+        with patch("database.time.time", return_value=110):
+            new_db = Database(self.filename)
+            new_db.hset("student", "age", "21")
+
+            recovered_db = Database(self.filename)
+
+            self.assertEqual(
+                recovered_db.hgetall("student"),
+                [["age", "21"]]
+            )
+
+    def test_expired_list_after_restart(self):
+        with patch("database.time.time", return_value=100):
+            self.db.rpush("letters", "A")
+            self.db.expire("letters", 5)
+
+        with patch("database.time.time", return_value=110):
+            new_db = Database(self.filename)
+            new_db.rpush("letters", "B")
+
+            recovered_db = Database(self.filename)
+
+            self.assertEqual(
+                recovered_db.lrange("letters", 0, -1),
+                ["B"]
+            )
+
 if __name__ == "__main__":
     unittest.main()

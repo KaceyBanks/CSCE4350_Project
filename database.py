@@ -123,11 +123,14 @@ class Database:
 
         return values
 
-    def check_expired(self, key):
+    def check_expired(self, key, persist=True):
         """Remove a key if its expiration time has passed."""
         expiration = self.expirations.get(key)
 
         if expiration is not None and time.time() >= expiration:
+            if persist:
+                self.write_record(["DEL", key])
+
             self.index.delete(key)
             self.expirations.delete(key)
 
