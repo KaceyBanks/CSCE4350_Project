@@ -59,6 +59,13 @@ class Database:
         elif command == "RPUSH":
             self.apply_push(record[1], record[2], False)
 
+        elif command == "COUNTER":
+            self.index.set(record[1], record[2])
+            self.expirations.delete(record[1])
+
+            if record[3] is not None:
+                self.expirations.set(record[1], record[3])
+
         elif command == "TRANSACTION":
             for operation in record[1]:
                 self.apply_record(operation)
@@ -318,3 +325,36 @@ class Database:
             return []
 
         return items[start:end + 1]
+
+    def change_counter(self, key, amount):
+        """Increase or decrease an integer value."""
+        self.check_expired(key)
+        value = self.index.get(key)
+
+        if value is None:
+            value = "0"
+
+        if not isinstance(value, str):
+            return "ERROR"
+
+        try:
+            result = int(value) + amount
+        except ValueError:
+            return "ERROR"
+
+        expiration = self.expirations.get(key)
+        self.write_record(
+            ["COUNTER", key, str(result), expiration]
+        )
+
+        self.index.set(key, str(result))
+
+        return result
+
+    def incr(self, key):
+        """Increase a counter by one."""
+        return self.change_counter(key, 1)
+
+    def decr(self, key):
+        """Decrease a counter by one."""
+        return self.change_counter(key, -1)   

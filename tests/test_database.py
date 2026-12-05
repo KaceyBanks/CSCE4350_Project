@@ -367,5 +367,64 @@ class TestDatabase(unittest.TestCase):
 
         self.assertEqual(self.db.lrange("letters", 0, -1), ["A"])
 
+    def test_incr(self):
+        self.db.set("counter", "10")
+        self.assertEqual(self.db.incr("counter"), 11)
+
+    def test_decr(self):
+        self.db.set("counter", "10")
+        self.assertEqual(self.db.decr("counter"), 9)
+
+    def test_incr_missing(self):
+        self.assertEqual(self.db.incr("counter"), 1)
+
+    def test_decr_missing(self):
+        self.assertEqual(self.db.decr("counter"), -1)
+
+    def test_counter_invalid_value(self):
+        self.db.set("counter", "Alice")
+        self.assertEqual(self.db.incr("counter"), "ERROR")
+        self.assertEqual(self.db.decr("counter"), "ERROR")
+        self.assertEqual(self.db.get("counter"), "Alice")
+
+    def test_counter_get(self):
+        self.db.set("counter", "10")
+        self.db.incr("counter")
+        self.assertEqual(self.db.get("counter"), "11")
+
+    def test_counter_persistence(self):
+        self.db.set("counter", "10")
+        self.db.incr("counter")
+        self.db.incr("counter")
+        self.db.decr("counter")
+
+        new_db = Database(self.filename)
+
+        self.assertEqual(new_db.get("counter"), "11")
+
+    def test_counter_commit(self):
+        self.db.begin()
+        self.db.incr("counter")
+        self.db.commit()
+
+        new_db = Database(self.filename)
+
+        self.assertEqual(new_db.get("counter"), "1")
+
+    def test_counter_abort(self):
+        self.db.set("counter", "10")
+        self.db.begin()
+        self.db.incr("counter")
+        self.db.abort()
+
+        self.assertEqual(self.db.get("counter"), "10")
+
+    def test_counter_expiration(self):
+        with patch("database.time.time", return_value=100):
+            self.db.set("counter", "10")
+            self.db.expire("counter", 60)
+            self.db.incr("counter")
+            self.assertEqual(self.db.ttl("counter"), 60)
+
 if __name__ == "__main__":
     unittest.main()
