@@ -23,6 +23,8 @@ def main():
 
             if value is None:
                 print("NULL", flush=True)
+            elif not isinstance(value, str):
+                print("ERROR", flush=True)
             else:
                 print(value, flush=True)
 

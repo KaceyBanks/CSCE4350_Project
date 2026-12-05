@@ -542,5 +542,40 @@ class TestDatabase(unittest.TestCase):
                 ["B"]
             )
 
+    def test_hash_on_string(self):
+        self.db.set("name", "Alice")
+        self.assertEqual(
+            self.db.hset("name", "age", "21"), "ERROR"
+        )
+        self.assertEqual(self.db.get("name"), "Alice")
+
+    def test_list_on_string(self):
+        self.db.set("name", "Alice")
+        self.assertEqual(self.db.lpush("name", "Bob"), "ERROR")
+        self.assertEqual(self.db.rpush("name", "Bob"), "ERROR")
+
+    def test_hash_on_list(self):
+        self.db.rpush("letters", "A")
+        self.assertEqual(
+            self.db.hset("letters", "name", "Bob"), "ERROR"
+        )
+        self.assertEqual(self.db.lrange("letters", 0, -1), ["A"])
+
+    def test_list_on_hash(self):
+        self.db.hset("student", "name", "Alice")
+        self.assertEqual(self.db.lpush("student", "Bob"), "ERROR")
+        self.assertEqual(self.db.rpush("student", "Bob"), "ERROR")
+        self.assertEqual(self.db.hget("student", "name"), "Alice")
+
+    def test_mget_mixed_types(self):
+        self.db.set("name", "Alice")
+        self.db.hset("student", "age", "21")
+        self.db.rpush("letters", "A")
+
+        self.assertEqual(
+            self.db.mget(["name", "student", "letters", "missing"]),
+            ["Alice", None, None, None]
+        )
+
 if __name__ == "__main__":
     unittest.main()

@@ -119,7 +119,12 @@ class Database:
         values = []
 
         for key in keys:
-            values.append(self.get(key))
+            value = self.get(key)
+
+            if isinstance(value, str):
+                values.append(value)
+            else:
+                values.append(None)
 
         return values
 
