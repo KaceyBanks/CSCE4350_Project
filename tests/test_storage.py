@@ -46,6 +46,29 @@ class TestStorage(unittest.TestCase):
             [["SET", "age", "21"]]
         )
 
+    def test_incomplete_record_recovery(self):
+        self.storage.append(["SET", "a", "10"])
+
+        with open(self.storage.filename, "ab") as file:
+            file.write(b'["SET", "b",')
+
+        records = self.storage.load()
+
+        self.assertEqual(records, [["SET", "a", "10"]])
+
+    def test_append_after_recovery(self):
+        self.storage.append(["SET", "a", "10"])
+
+        with open(self.storage.filename, "ab") as file:
+            file.write(b'["SET", "b",')
+
+        self.storage.load()
+        self.storage.append(["SET", "c", "30"])
+
+        self.assertEqual(
+            self.storage.load(),
+            [["SET", "a", "10"], ["SET", "c", "30"]]
+        )
 
 if __name__ == "__main__":
     unittest.main()

@@ -16,15 +16,30 @@ class Storage:
             os.fsync(file.fileno())
 
     def load(self):
-        """Load previously saved records from disk."""
+        """Load complete records and recover from incomplete writes."""
         records = []
 
         if not os.path.exists(self.filename):
             return records
 
-        with open(self.filename, "r", encoding="utf-8") as file:
-            for line in file:
-                if line.strip():
-                    records.append(json.loads(line))
+        with open(self.filename, "rb+") as file:
+            while True:
+                position = file.tell()
+                line = file.readline()
+
+                if not line:
+                    break
+
+                if not line.endswith(b"\n"):
+                    file.seek(position)
+                    file.truncate()
+                    file.flush()
+                    os.fsync(file.fileno())
+                    break
+
+                if not line.strip():
+                    continue
+
+                records.append(json.loads(line.decode("utf-8")))
 
         return records
