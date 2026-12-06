@@ -171,8 +171,11 @@ class Database:
         for key, _ in self.index.entries[:]:
             self.check_expired(key)
 
-            if self.index.exists(key) and start <= key <= end:
-                keys.append(key)
+            if self.index.exists(key):
+                if (not start or start <= key) and (
+                    not end or key <= end
+                ):
+                    keys.append(key)
 
         return sorted(keys)
 

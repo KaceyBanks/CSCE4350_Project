@@ -22,7 +22,7 @@ def main():
             value = db.get(parts[1])
 
             if value is None:
-                print("NULL", flush=True)
+                print("", flush=True)
             elif not isinstance(value, str):
                 print("ERROR", flush=True)
             else:
@@ -45,12 +45,8 @@ def main():
         elif command == "MGET" and len(parts) >= 2:
             values = db.mget(parts[1:])
 
-            output = [
-                "NULL" if value is None else value
-                for value in values
-            ]
-
-            print(" ".join(output), flush=True)
+            for value in values:
+                print("" if value is None else value, flush=True)
 
         elif command == "EXPIRE" and len(parts) == 3:
             try:
@@ -63,8 +59,15 @@ def main():
             print(db.ttl(parts[1]), flush=True)
 
         elif command == "RANGE" and len(parts) == 3:
-            keys = db.range_query(parts[1], parts[2])
-            print(" ".join(keys), flush=True)
+            start = parts[1].strip('"')
+            end = parts[2].strip('"')
+
+            keys = db.range_query(start, end)
+
+            for key in keys:
+                print(key, flush=True)
+
+            print("END", flush=True)
 
         elif command == "BEGIN" and len(parts) == 1:
             print(db.begin(), flush=True)
@@ -118,7 +121,12 @@ def main():
                 start = int(parts[2])
                 end = int(parts[3])
                 values = db.lrange(parts[1], start, end)
-                print(" ".join(values), flush=True)
+
+                for value in values:
+                    print(value, flush=True)
+
+                print("END", flush=True)
+
             except ValueError:
                 print("ERROR", flush=True)
 
