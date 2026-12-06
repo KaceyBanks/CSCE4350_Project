@@ -139,6 +139,14 @@ def main():
         elif command == "FLUSHDB" and len(parts) == 1:
             print(db.flushdb(), flush=True)
 
+        elif command == "LPOP" and len(parts) == 2:
+            value = db.lpop(parts[1])
+            print("" if value is None else value, flush=True)
+
+        elif command == "RPOP" and len(parts) == 2:
+            value = db.rpop(parts[1])
+            print("" if value is None else value, flush=True)
+
         elif command == "EXIT" and len(parts) == 1:
             break
 

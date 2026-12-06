@@ -577,6 +577,67 @@ class TestDatabase(unittest.TestCase):
             ["Alice", None, None, None]
         )
 
+    def test_lpop(self):
+        self.db.rpush("letters", "A")
+        self.db.rpush("letters", "B")
+
+        self.assertEqual(self.db.lpop("letters"), "A")
+        self.assertEqual(self.db.lrange("letters", 0, -1), ["B"])
+
+    def test_rpop(self):
+        self.db.rpush("letters", "A")
+        self.db.rpush("letters", "B")
+
+        self.assertEqual(self.db.rpop("letters"), "B")
+        self.assertEqual(self.db.lrange("letters", 0, -1), ["A"])
+
+    def test_pop_missing(self):
+        self.assertIsNone(self.db.lpop("missing"))
+        self.assertIsNone(self.db.rpop("missing"))
+
+    def test_pop_last_item(self):
+        self.db.rpush("letters", "A")
+        self.assertEqual(self.db.lpop("letters"), "A")
+        self.assertEqual(self.db.exists("letters"), 0)
+
+    def test_pop_persistence(self):
+        self.db.rpush("letters", "A")
+        self.db.rpush("letters", "B")
+        self.db.lpop("letters")
+
+        new_db = Database(self.filename)
+
+        self.assertEqual(new_db.lrange("letters", 0, -1), ["B"])
+
+    def test_pop_commit(self):
+        self.db.rpush("letters", "A")
+        self.db.rpush("letters", "B")
+        self.db.begin()
+        self.db.rpop("letters")
+        self.db.commit()
+
+        new_db = Database(self.filename)
+
+        self.assertEqual(new_db.lrange("letters", 0, -1), ["A"])
+
+    def test_pop_abort(self):
+        self.db.rpush("letters", "A")
+        self.db.rpush("letters", "B")
+        self.db.begin()
+        self.db.lpop("letters")
+        self.db.abort()
+
+        self.assertEqual(
+            self.db.lrange("letters", 0, -1), ["A", "B"]
+        )
+
+    def test_pop_wrong_type(self):
+        self.db.set("name", "Alice")
+
+        self.assertIsNone(self.db.lpop("name"))
+        self.assertIsNone(self.db.rpop("name"))
+        self.assertEqual(self.db.get("name"), "Alice")
+
 
 if __name__ == "__main__":
     unittest.main()

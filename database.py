@@ -70,6 +70,12 @@ class Database:
             self.index.clear()
             self.expirations.clear()
 
+        elif command == "LPOP":
+            self.apply_pop(record[1], True)
+
+        elif command == "RPOP":
+            self.apply_pop(record[1], False)
+
         elif command == "TRANSACTION":
             for operation in record[1]:
                 self.apply_record(operation)
@@ -381,3 +387,45 @@ class Database:
         self.expirations.clear()
 
         return "OK"
+
+    def apply_pop(self, key, left):
+        """Remove and return an item from a list."""
+        values = self.index.get(key)
+
+        if not isinstance(values, tuple) or not values[1]:
+            return None
+
+        if left:
+            value = values[1].pop(0)
+        else:
+            value = values[1].pop()
+
+        if not values[1]:
+            self.index.delete(key)
+            self.expirations.delete(key)
+
+        return value
+
+    def lpop(self, key):
+        """Remove the first item from a list."""
+        self.check_expired(key)
+        values = self.index.get(key)
+
+        if not isinstance(values, tuple) or not values[1]:
+            return None
+
+        self.write_record(["LPOP", key])
+
+        return self.apply_pop(key, True)
+
+    def rpop(self, key):
+        """Remove the last item from a list."""
+        self.check_expired(key)
+        values = self.index.get(key)
+
+        if not isinstance(values, tuple) or not values[1]:
+            return None
+
+        self.write_record(["RPOP", key])
+
+        return self.apply_pop(key, False)
