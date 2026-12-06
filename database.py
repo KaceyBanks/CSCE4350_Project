@@ -21,7 +21,10 @@ class Database:
         self.recover()
 
     def recover(self):
-        """Replay stored records to rebuild the index."""
+        """Rebuild the in-memory database by replaying persisted records.
+
+        Operations are replayed in their original order to preserve
+        last-write-wins behavior. Expired keys are removed after replay."""
         records = self.storage.load()
 
         for record in records:
@@ -31,7 +34,10 @@ class Database:
             self.check_expired(key)
 
     def apply_record(self, record):
-        """Apply a stored operation to the in-memory index."""
+        """Apply a persisted operation without logging it again.
+
+        Transaction records are replayed recursively to restore all
+        committed operations in their original order."""
         command = record[0]
 
         if command == "SET":
@@ -135,7 +141,10 @@ class Database:
         return values
 
     def check_expired(self, key, persist=True):
-        """Remove a key if its expiration time has passed."""
+        """Remove a key if its expiration time has passed.
+
+        When persistence is enabled, record the deletion to prevent
+        expired values from reappearing during future recovery."""
         expiration = self.expirations.get(key)
 
         if expiration is not None and time.time() >= expiration:
@@ -186,14 +195,20 @@ class Database:
         return sorted(keys)
 
     def write_record(self, record):
-        """Persist a record or buffer it during a transaction."""
+        """Persist a record or buffer it during a transaction
+
+        Operations outside transactions are written immediately.
+        Buffered operations are persisted only after a successful commit."""
         if self.in_transaction:
             self.transaction_log.append(record)
         else:
             self.storage.append(record)
 
     def begin(self):
-        """Start a new transaction."""
+        """Start a new transaction by creating independent backups.
+
+        The backups allow changes to be rolled back without modifying
+        previously committed data. Nested transactions are rejected."""
         if self.in_transaction:
             return "ERROR"
 
@@ -205,7 +220,10 @@ class Database:
         return "OK"
 
     def commit(self):
-        """Persist all operations in the current transaction."""
+        """Persist buffered operations as a single transaction record.
+
+        Transaction state is cleared after the storage write succeeds.
+        Returns ERROR when no transaction is active."""
         if not self.in_transaction:
             return "ERROR"
 
@@ -215,7 +233,10 @@ class Database:
         return "OK"
 
     def abort(self):
-        """Roll back all operations in the current transaction."""
+        """Restore the database state from before the transaction.
+
+        Both the data index and expiration inex are restored.
+        Buffered operations are discarded without writing to disk."""
         if not self.in_transaction:
             return "ERROR"
 
@@ -324,7 +345,11 @@ class Database:
         return self.apply_push(key, value, False)
 
     def lrange(self, key, start, end):
-        """Retrieve values within an inclusive index range."""
+        """Return list elements within an inclusive index range.
+
+        Negative indices are interpreted relative to the list length.
+        Out-of-bounds indices are adjusted to valid boundries.
+        Missing keys are invalid ranges return an empty list."""
         values = self.get(key)
 
         if not isinstance(values, tuple):

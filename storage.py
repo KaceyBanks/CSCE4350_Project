@@ -9,14 +9,21 @@ class Storage:
         self.filename = filename
 
     def append(self, record):
-        """Append a record to the database file."""
+        """Append a JSON  operation record to persistent storage.
+
+        Flush and synchronize the file to disk before returning
+        to reduce the risk of losing completed writes."""
         with open(self.filename, "a", encoding="utf-8") as file:
             file.write(json.dumps(record) + "\n")
             file.flush()
             os.fsync(file.fileno())
 
     def load(self):
-        """Load complete records and recover from incomplete writes."""
+        """Read complete operation records from persistence storage.
+
+        An incomplete trailing record is truncated during recovery.
+        Complete records are returned in their original order.
+        A missing storage file represents an empty database."""
         records = []
 
         if not os.path.exists(self.filename):
